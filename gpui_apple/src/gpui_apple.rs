@@ -14,6 +14,8 @@ mod metal_atlas;
 pub mod metal_renderer;
 pub mod process_info;
 
+pub use fast::dynamic_textures::{MetalDynamicTexture, metal_context};
+
 #[cfg(feature = "font-kit")]
 mod open_type;
 #[cfg(feature = "font-kit")]

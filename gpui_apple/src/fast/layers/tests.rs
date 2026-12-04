@@ -970,20 +970,20 @@ fn device_size(width: i32, height: i32) -> Size<DevicePixels> {
 }
 
 /// The RGBA bytes of the pixel at (`x`, `y`) of a `width`-wide readback.
-fn pixel(pixels: &[u8], width: usize, x: usize, y: usize) -> [u8; 4] {
+pub(crate) fn pixel(pixels: &[u8], width: usize, x: usize, y: usize) -> [u8; 4] {
     let at = (y * width + x) * 4;
     [pixels[at], pixels[at + 1], pixels[at + 2], pixels[at + 3]]
 }
 
 /// Draws scenes with a headless renderer, as a window's frames are drawn.
-struct Harness {
+pub(crate) struct Harness {
     renderer: MetalRenderer,
 }
 
 impl Harness {
     /// A harness on the system's Metal device, or `None` when there is none
     /// (the tests then skip).
-    fn new() -> Option<Harness> {
+    pub(crate) fn new() -> Option<Harness> {
         let pool = Arc::new(Mutex::new(InstanceBufferPool::default()));
         match MetalRenderer::new_headless(pool) {
             Ok(renderer) => Some(Harness { renderer }),
@@ -1040,7 +1040,7 @@ fn assert_pixels_within(actual: &[u8], expected: &[u8], width: usize, max_delta:
     }
 }
 
-fn render_window_fixture(
+pub(crate) fn render_window_fixture(
     cx: &mut gpui::TestAppContext,
     harness: &mut Harness,
     logical_size: Size<gpui::Pixels>,
