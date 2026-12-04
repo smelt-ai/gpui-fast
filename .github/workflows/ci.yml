@@ -70,6 +70,16 @@ jobs:
         if: runner.os == 'macOS'
         run: cargo test -p gpui_apple fast::layers -- --nocapture
 
+      # A color sprite drawn through a transformation lands turned and
+      # scaled; the WGSL is validated with naga (no GPU).
+      - name: Test transformed color sprites on Metal
+        if: runner.os == 'macOS'
+        run: cargo test -p gpui_apple fast::transformed_sprites -- --nocapture
+
+      - name: Validate transformed color sprite shaders for WGPU
+        if: runner.os == 'Linux'
+        run: cargo test -p gpui_wgpu --features test-support fast::transformed_sprites
+
       - name: Test GPU-written dynamic textures on WGPU
         if: runner.os == 'macOS'
         run: cargo test -p gpui_wgpu --features test-support fast::dynamic_textures -- --nocapture

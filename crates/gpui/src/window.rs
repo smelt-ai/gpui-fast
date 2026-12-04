@@ -5539,6 +5539,7 @@ impl Window {
                 content_mask,
                 tile,
                 opacity,
+                fast_transformation: crate::TransformationMatrix::unit(),
             });
         }
         Ok(())
@@ -5733,6 +5734,7 @@ impl Window {
             corner_radii,
             tile: sub_tile,
             opacity,
+            fast_transformation: crate::TransformationMatrix::unit(),
         });
         Ok(())
     }

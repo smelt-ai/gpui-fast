@@ -2,6 +2,8 @@
 
 #[path = "src/fast/rounded_clip_shader_build.rs"]
 mod fast_rounded_clip_shader;
+#[path = "src/fast/transformed_sprite_shader_build.rs"]
+mod fast_transformed_sprite_shader;
 
 fn main() {
     crate::fast_rounded_clip_shader::stage();

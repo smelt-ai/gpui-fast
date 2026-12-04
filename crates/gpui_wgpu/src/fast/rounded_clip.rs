@@ -250,7 +250,7 @@ pub(crate) fn group(scene: &Scene, texture: AtlasTextureId) -> Option<&LayerFram
 /// clip has no opaque pass: its globals set `pad`, and its quad pass draws
 /// its opaque rectangles too, masked like every other quad.
 pub(crate) fn shader(source: &str) -> String {
-    let mut source = source.to_owned();
+    let mut source = crate::fast::transformed_sprites::shader(source);
     let opaque_cull = "if (is_opaque_rectangle(quad)) {";
     assert!(source.contains(opaque_cull), "upstream quad shader changed");
     source = source.replacen(

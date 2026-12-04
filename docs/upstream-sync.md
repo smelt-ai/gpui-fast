@@ -107,6 +107,19 @@ only hold the hooks that call into it.
    renderer's device and the queue frames are committed on, and an owning
    texture handle with `new`, `metal_texture`, `render` and `paint`; the
    texture goes in the table the dynamic texture backend already keeps.
+   A sixth exception is color sprites drawn through a transformation (in
+   `fast::transformed_images`): `Window::paint_image_transformed`,
+   `Window::paint_dynamic_texture_transformed` and
+   `MetalDynamicTexture::paint_transformed`, and the field they fill,
+   `PolychromeSprite::fast_transformation`. Upstream turns and scales only
+   monochrome sprites (`paint_svg`), so a picture under a rotation, or whose
+   scale is animated, had to be resampled, or its content drawn again, every
+   frame. The field maps window positions as a monochrome sprite's
+   `transformation` does; every other color sprite carries the unit one and
+   draws as before. The renderers take it through build- or load-time
+   injections into upstream's shaders, as the rounded clip's are made
+   (`transformed_sprite_shader`, `transformed_sprites`,
+   `transformed_sprite_shader_build`).
 6. **New files only inside `fast/`, or in our own crates** such as
    `crates/gpui_perf` (benchmarks, examples and the frame-measuring app) and
    `compat/` (the `gpui-pre-*` stand-ins GPUI Kit applications patch in).

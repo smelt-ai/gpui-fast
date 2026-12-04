@@ -201,6 +201,17 @@ impl MetalDynamicTexture {
     pub fn paint(&self, window: &mut Window, bounds: Bounds<Pixels>) -> Result<()> {
         window.paint_dynamic_texture(bounds, self.texture)
     }
+
+    /// Paints the texture into `bounds` seen through `transformation`
+    /// (`Window::paint_dynamic_texture_transformed`). Call during paint.
+    pub fn paint_transformed(
+        &self,
+        window: &mut Window,
+        bounds: Bounds<Pixels>,
+        transformation: gpui::TransformationMatrix,
+    ) -> Result<()> {
+        window.paint_dynamic_texture_transformed(bounds, self.texture, transformation)
+    }
 }
 
 impl Drop for MetalDynamicTexture {

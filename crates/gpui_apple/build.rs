@@ -2,6 +2,8 @@
 
 #[path = "src/fast/rounded_clip_shader.rs"]
 mod fast_rounded_clip_shader;
+#[path = "src/fast/transformed_sprite_shader.rs"]
+mod fast_transformed_sprite_shader;
 
 fn main() {
     #[cfg(any(target_os = "macos", target_os = "ios"))]

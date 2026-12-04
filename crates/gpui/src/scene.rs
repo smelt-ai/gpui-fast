@@ -551,6 +551,7 @@ impl Primitive {
         match self {
             Primitive::MonochromeSprite(sprite) => sprite.transformation,
             Primitive::SubpixelSprite(sprite) => sprite.transformation,
+            Primitive::PolychromeSprite(sprite) => sprite.fast_transformation,
             _ => TransformationMatrix::unit(),
         }
     }
@@ -1178,6 +1179,7 @@ pub struct PolychromeSprite {
     pub bounds: Bounds<ScaledPixels>,
     pub content_mask: ContentMask<ScaledPixels>,
     pub corner_radii: Corners<ScaledPixels>,
+    pub fast_transformation: TransformationMatrix,
 }
 
 impl From<PolychromeSprite> for Primitive {
