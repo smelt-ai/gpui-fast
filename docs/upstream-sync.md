@@ -98,6 +98,15 @@ only hold the hooks that call into it.
    content mask within the viewport of the layer being painted, as hitboxes
    are clipped (`fast::layers::input::hitbox_mask`), and the content mask
    outside one. Only elements that call it are clipped.
+   A fifth exception is `gpui_apple::metal_context()` and
+   `gpui_apple::MetalDynamicTexture` (in `gpui_apple::fast::dynamic_textures`):
+   the Metal counterpart of the third. Content rendered on the GPU, such as a
+   vector canvas drawn every frame, can only reach the screen through the
+   sprite atlas (an upload and tile reallocation a frame) or a native surface
+   outside GPUI's frame. The addition is one function returning the
+   renderer's device and the queue frames are committed on, and an owning
+   texture handle with `new`, `metal_texture`, `render` and `paint`; the
+   texture goes in the table the dynamic texture backend already keeps.
 6. **New files only inside `fast/`, or in our own crates** such as
    `crates/gpui_perf` (benchmarks, examples and the frame-measuring app) and
    `compat/` (the `gpui-pre-*` stand-ins GPUI Kit applications patch in).
@@ -276,8 +285,18 @@ No application-specific timeline policy belongs here.
   and retires its core metadata on drop. GPU objects never enter the global
   upload platform, so this ownership works on browser WebGPU and WebGL as
   well as native wgpu. The existing Metal upload backend and its installer
-  are unchanged; CPU updates refuse GPU-written metadata. A native Metal
-  producer interface is outside this extension.
+  are unchanged; CPU updates refuse GPU-written metadata.
+
+  On Metal, `MetalDynamicTexture::new` allocates an `RGBA8Unorm` texture in
+  private storage on the renderer's device, usable as a render target and
+  for shader writes, and registers it in the Metal backend's lookup table
+  under a `DynamicTexture::new_gpu` id. The producer commits its command
+  buffers on the queue `metal_context()` returns, the one every frame is
+  committed on, so the next frame samples what they wrote; `render` then
+  refreshes the window as `WgpuDynamicTexture::render` does. A wgpu
+  producer can wrap the device, queue and texture with wgpu-hal's
+  `device_from_raw`, `queue_from_raw` and `texture_from_raw`. The handle
+  removes its entry and retires its core metadata on drop.
 
 - `scheduler`'s `Clock::utc_now` and `TestClock::set_utc_now` use
   `SystemTime` (exported next to `Instant`, both from `web_time`) instead of

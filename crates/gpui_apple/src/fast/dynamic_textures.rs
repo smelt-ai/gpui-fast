@@ -12,13 +12,19 @@
 //! command buffer run in order, and command buffers on one queue run in the
 //! order committed, so a frame never samples a region an in-flight
 //! predecessor is still overwriting.
+//!
+//! A GPU producer writes a [`MetalDynamicTexture`] instead: a texture on the
+//! renderer's device that it renders into with its own command buffers,
+//! committed on the queue [`metal_context`] hands out. That is the queue
+//! every frame is committed on, so the frame committed after them samples
+//! what they wrote with no fence, wait or copy.
 
 use std::{collections::HashMap, ffi::c_void, ptr::NonNull, sync::Arc};
 
 use anyhow::{Context as _, Result};
 use gpui::{
-    Bounds, DevicePixels, DynamicTextureId, DynamicTexturePlatform, Size,
-    set_dynamic_texture_platform,
+    Bounds, DevicePixels, DynamicTexture, DynamicTextureId, DynamicTexturePlatform, Pixels, Size,
+    Window, set_dynamic_texture_platform,
 };
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
@@ -99,6 +105,111 @@ pub(crate) fn metal_texture(
         .lock()
         .get(&dynamic_id)
         .map(|(texture, _)| texture.clone())
+}
+
+/// The Metal device the window renderer draws with, and the command queue
+/// every renderer commits its frames on; `None` until a renderer has come
+/// up.
+///
+/// A producer writing a [`MetalDynamicTexture`] commits its command buffers
+/// on this queue: buffers on one queue run in the order committed, so the
+/// frame committed after them samples what they wrote.
+pub fn metal_context() -> Option<(Device, CommandQueue)> {
+    let textures = METAL_TEXTURES.read().clone()?;
+    let queue = command_queue(&textures.device).ok()?;
+    Some((textures.device.clone(), queue))
+}
+
+/// A texture a GPU producer writes on the window renderer's device, which
+/// the ordinary sprite pipeline samples where it is painted: no upload, no
+/// copy.
+///
+/// It is `RGBA8Unorm` in private storage, for render passes and for shader
+/// reads and writes (a compute producer stores into it), and holds straight,
+/// not premultiplied, alpha, as sprites are blended. Its contents start
+/// undefined. Commit the writes on [`metal_context`]'s queue within
+/// [`Self::render`], then [`Self::paint`] it; dropping it releases the
+/// texture.
+pub struct MetalDynamicTexture {
+    texture: DynamicTexture,
+    metal: Texture,
+}
+
+impl MetalDynamicTexture {
+    /// Allocates a texture on the renderer's device. Fails before a renderer
+    /// has come up, and for a size the device cannot back.
+    pub fn new(size: Size<DevicePixels>) -> Result<Self> {
+        let textures = METAL_TEXTURES
+            .read()
+            .clone()
+            .context("no Metal renderer has come up")?;
+        let texture = DynamicTexture::new_gpu(size)?;
+        let descriptor = MTLTextureDescriptor::new();
+        // SAFETY: `new_gpu` refused non-positive dimensions, so both
+        // properties name a real texture size.
+        unsafe {
+            descriptor.setWidth(size.width.0 as usize);
+            descriptor.setHeight(size.height.0 as usize);
+        }
+        descriptor.setPixelFormat(MTLPixelFormat::RGBA8Unorm);
+        descriptor.setUsage(
+            MTLTextureUsage::ShaderRead
+                | MTLTextureUsage::ShaderWrite
+                | MTLTextureUsage::RenderTarget,
+        );
+        descriptor.setStorageMode(MTLStorageMode::Private);
+        let Some(metal) = textures.device.newTextureWithDescriptor(&descriptor) else {
+            texture.remove();
+            anyhow::bail!(
+                "the device could not allocate a {}x{} dynamic texture",
+                size.width.0,
+                size.height.0
+            );
+        };
+        textures
+            .textures
+            .lock()
+            .insert(texture.id(), (metal.clone(), size));
+        Ok(Self { texture, metal })
+    }
+
+    /// The Metal texture, for a producer that wraps it once in its own GPU
+    /// API's texture type.
+    pub fn metal_texture(&self) -> &Retained<ProtocolObject<dyn MTLTexture>> {
+        &self.metal
+    }
+
+    /// Writes new contents with `render` and refreshes the window only after
+    /// it succeeds.
+    ///
+    /// `render` commits its writes on [`metal_context`]'s queue before it
+    /// returns, and does not return an error after committing part of them.
+    /// Outside paint, success requests a redraw; during paint it updates the
+    /// frame being painted.
+    pub fn render<T>(
+        &self,
+        window: &mut Window,
+        render: impl FnOnce(&ProtocolObject<dyn MTLTexture>) -> Result<T>,
+    ) -> Result<T> {
+        let result = render(&self.metal)?;
+        window.refresh_dynamic_texture(self.texture)?;
+        Ok(result)
+    }
+
+    /// Paints the texture with the window's current clipping, opacity and
+    /// painter order. Call during paint.
+    pub fn paint(&self, window: &mut Window, bounds: Bounds<Pixels>) -> Result<()> {
+        window.paint_dynamic_texture(bounds, self.texture)
+    }
+}
+
+impl Drop for MetalDynamicTexture {
+    fn drop(&mut self) {
+        if let Some(textures) = METAL_TEXTURES.read().clone() {
+            textures.textures.lock().remove(&self.texture.id());
+        }
+        self.texture.remove();
+    }
 }
 
 /// Copies the staged texture updates into their textures on `command_buffer`.
@@ -370,7 +481,7 @@ impl DynamicTexturePlatform for MetalDynamicTextures {
 
 #[cfg(test)]
 mod tests {
-    use super::{MetalDynamicTextures, PendingUpload};
+    use super::{MetalDynamicTexture, MetalDynamicTextures, PendingUpload, metal_context};
     use gpui::{
         AtlasTextureId, AtlasTextureKind, Bounds, DevicePixels, DynamicTextureId,
         DynamicTexturePlatform, Size, point,
@@ -505,6 +616,94 @@ mod tests {
         assert!(
             backend.pending_uploads.lock().is_empty(),
             "removing the texture drops its staged updates"
+        );
+    }
+
+    /// What a producer renders into a texture on the shared queue during
+    /// paint shows where the texture is painted, in that frame.
+    #[gpui::test]
+    fn gpu_written_texture_shows_what_was_rendered_before_the_frame(cx: &mut gpui::TestAppContext) {
+        use crate::fast::layers::tests::{Harness, pixel, render_window_fixture};
+        use gpui::{IntoElement as _, ParentElement as _, Styled as _, canvas, div, px, size};
+        use objc2_metal::{
+            MTLClearColor, MTLCommandBuffer as _, MTLCommandEncoder as _, MTLCommandQueue as _,
+            MTLDevice as _, MTLLoadAction, MTLRenderPassDescriptor, MTLResource as _,
+            MTLStoreAction,
+        };
+        use std::rc::Rc;
+
+        let mut harness = Harness::new().expect("Metal device required");
+        let texture = Rc::new(
+            MetalDynamicTexture::new(size_of(8, 8)).expect("a renderer is up, so it allocates"),
+        );
+        let (device, queue) = metal_context().expect("a renderer is up");
+        assert_eq!(
+            device.registryID(),
+            texture.metal_texture().device().registryID(),
+            "the texture is on the device the context hands out"
+        );
+        let (_, pixels, frame) =
+            render_window_fixture(cx, &mut harness, size(px(40.), px(40.)), move |_, _| {
+                let texture = texture.clone();
+                let queue = queue.clone();
+                div()
+                    .size_full()
+                    .bg(gpui::white())
+                    .child(
+                        canvas(
+                            |_, _, _| (),
+                            move |bounds, (), window, _| {
+                                texture
+                                    .render(window, |metal| {
+                                        let pass = MTLRenderPassDescriptor::new();
+                                        // SAFETY: index zero is within the
+                                        // pass's color attachment array.
+                                        let color = unsafe {
+                                            pass.colorAttachments().objectAtIndexedSubscript(0)
+                                        };
+                                        color.setTexture(Some(metal));
+                                        color.setLoadAction(MTLLoadAction::Clear);
+                                        color.setStoreAction(MTLStoreAction::Store);
+                                        color.setClearColor(MTLClearColor {
+                                            red: 1.0,
+                                            green: 0.0,
+                                            blue: 0.0,
+                                            alpha: 0.5,
+                                        });
+                                        let buffer = queue.commandBuffer().expect("buffer");
+                                        buffer
+                                            .renderCommandEncoderWithDescriptor(&pass)
+                                            .expect("encoder")
+                                            .endEncoding();
+                                        // Committed, not waited for: the
+                                        // frame's buffer comes after it.
+                                        buffer.commit();
+                                        Ok(())
+                                    })
+                                    .expect("rendered");
+                                let at = gpui::Bounds::new(
+                                    bounds.origin + gpui::point(px(10.), px(10.)),
+                                    size(px(20.), px(20.)),
+                                );
+                                texture.paint(window, at).expect("painted");
+                            },
+                        )
+                        .size_full(),
+                    )
+                    .into_any_element()
+            });
+        let width = frame.width.0 as usize;
+        let k = width / 40;
+        // Half-transparent red, straight alpha, over white.
+        let inside = pixel(&pixels, width, 20 * k, 20 * k);
+        assert!(
+            inside[0] == 255 && inside[1].abs_diff(128) <= 1 && inside[2].abs_diff(128) <= 1,
+            "the texture's pixels show where it is painted: {inside:?}"
+        );
+        assert_eq!(
+            pixel(&pixels, width, 5 * k, 5 * k),
+            [255, 255, 255, 255],
+            "and nothing outside"
         );
     }
 }
