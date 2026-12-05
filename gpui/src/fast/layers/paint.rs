@@ -577,6 +577,7 @@ pub(crate) fn insert_frame_tile_quads(
                         ),
                     },
                 },
+                fast_transformation: crate::TransformationMatrix::unit(),
             });
         }
     }

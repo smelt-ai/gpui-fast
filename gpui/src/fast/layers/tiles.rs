@@ -294,6 +294,7 @@ fn hash_primitive(primitive: &Primitive, tile: &Bounds<ScaledPixels>, hasher: &m
             hash_mask(&sprite.content_mask, tile, hasher);
             hash_corners(&sprite.corner_radii, hasher);
             hash_tile(&sprite.tile, hasher);
+            hash_transformation(&sprite.fast_transformation, hasher);
             // Atlas sprites keep this struct padding at zero; a dynamic
             // texture's sprite carries its content version, so a refreshed
             // texture dirties the tiles showing it.

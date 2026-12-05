@@ -342,13 +342,15 @@ pub(crate) fn mark_written(texture: DynamicTexture) -> Result<()> {
     Ok(())
 }
 
-/// Paints the current contents of a mutable texture into the scene.
+/// Paints the current contents of a mutable texture into the scene, through
+/// `transformation` (`crate::fast::transformed_images`).
 ///
 /// This should only be called as part of the paint phase of element drawing.
 pub(crate) fn paint(
     window: &mut Window,
     bounds: Bounds<Pixels>,
     texture: DynamicTexture,
+    transformation: crate::TransformationMatrix,
 ) -> Result<()> {
     window.invalidator.debug_assert_paint();
 
@@ -377,6 +379,7 @@ pub(crate) fn paint(
         corner_radii: Default::default(),
         tile,
         opacity: window.element_opacity(),
+        fast_transformation: transformation,
     });
 
     Ok(())
@@ -461,7 +464,7 @@ impl Window {
         bounds: Bounds<Pixels>,
         texture: DynamicTexture,
     ) -> Result<()> {
-        paint(self, bounds, texture)
+        paint(self, bounds, texture, crate::TransformationMatrix::unit())
     }
 
     /// Releases a mutable texture and its GPU memory.
@@ -891,6 +894,7 @@ mod tests {
                 },
             },
             corner_radii: Default::default(),
+            fast_transformation: crate::TransformationMatrix::unit(),
         });
         scene
     }

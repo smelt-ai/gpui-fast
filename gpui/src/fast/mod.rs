@@ -48,6 +48,7 @@ pub(crate) mod stats;
 pub(crate) mod text;
 pub(crate) mod text_style;
 pub(crate) mod tracked_entities;
+mod transformed_images;
 pub(crate) mod truncation;
 
 #[cfg(test)]

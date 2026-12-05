@@ -3,7 +3,7 @@
 //! Path tiles apply clip coverage directly to their straight-alpha output.
 
 pub fn source(source: &str) -> String {
-    let mut source = source.to_owned();
+    let mut source = crate::fast_transformed_sprite_shader::source(source);
     source.push_str(
         r#"
 fragment float4 layer_tile_fragment(

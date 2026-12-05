@@ -435,13 +435,51 @@ fn translation_moves_every_position_a_primitive_carries() {
         content_mask: mask,
         corner_radii: Default::default(),
         tile: atlas_tile(),
+        fast_transformation: rotation,
     };
     let Primitive::PolychromeSprite(moved) = translate(poly.into()) else {
         unreachable!()
     };
     assert_eq!(moved.bounds, sp(8., -1., 3., 4.));
     assert_eq!(moved.content_mask.bounds, moved_mask);
+    assert_eq!(moved.fast_transformation, expected);
     assert_eq!(moved.tile, atlas_tile());
+}
+
+/// A color sprite drawn through a transformation reaches where its
+/// transformed corners are (the tiles it is drawn into, the area it
+/// dirties), within its content mask.
+#[test]
+fn a_transformed_color_sprite_reaches_its_transformed_bounds() {
+    // A quarter turn about (20, 20): `(x, y)` shows at `(40 − y, x)`.
+    let turn = TransformationMatrix {
+        rotation_scale: [[0., -1.], [1., 0.]],
+        translation: [40., 0.],
+    };
+    let sprite = |fast_transformation, mask| PolychromeSprite {
+        order: 0,
+        pad: 0,
+        grayscale: false.into(),
+        opacity: 1.,
+        bounds: sp(10., 15., 20., 10.),
+        content_mask: ContentMask { bounds: mask },
+        corner_radii: Default::default(),
+        tile: atlas_tile(),
+        fast_transformation,
+    };
+    let everywhere = sp(-100., -100., 200., 200.);
+    let visible = |sprite: PolychromeSprite| {
+        crate::fast::layers::scene::visible_bounds(&Primitive::PolychromeSprite(sprite))
+    };
+    assert_eq!(visible(sprite(turn, everywhere)), sp(15., 10., 10., 20.));
+    assert_eq!(
+        visible(sprite(turn, sp(0., 0., 100., 18.))),
+        sp(15., 10., 10., 8.)
+    );
+    assert_eq!(
+        visible(sprite(TransformationMatrix::unit(), everywhere)),
+        sp(10., 15., 20., 10.)
+    );
 }
 
 #[test]

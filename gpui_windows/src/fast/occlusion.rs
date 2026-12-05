@@ -180,9 +180,17 @@ pub(crate) fn is_occluder(quad: &Quad) -> bool {
 }
 
 /// Whether `sprite` covers its rectangle as its pixels do: drawn at full
-/// opacity with square corners.
+/// opacity with square corners, and not through a transformation.
 fn is_image_occluder(sprite: &PolychromeSprite) -> bool {
-    sprite.opacity >= 1.0 && square(&sprite.corner_radii)
+    sprite.opacity >= 1.0
+        && square(&sprite.corner_radii)
+        && untransformed(&sprite.fast_transformation)
+}
+
+fn untransformed(transformation: &gpui::TransformationMatrix) -> bool {
+    let unit = gpui::TransformationMatrix::unit();
+    transformation.rotation_scale == unit.rotation_scale
+        && transformation.translation == unit.translation
 }
 
 /// `bounds` within `mask`, its own edges (not the mask's) moved in by
@@ -308,17 +316,17 @@ impl Occlusion {
         content_mask: &ContentMask<ScaledPixels>,
         transformation: &gpui::TransformationMatrix,
     ) -> bool {
-        let unit = gpui::TransformationMatrix::unit();
-        transformation.rotation_scale == unit.rotation_scale
-            && transformation.translation == unit.translation
-            && self.hides(order, &Rect::reached(bounds, content_mask))
+        untransformed(transformation) && self.hides(order, &Rect::reached(bounds, content_mask))
     }
 
+    /// Whether an image is hidden; one drawn through a transformation never
+    /// is.
     pub(crate) fn hides_sprite(&self, sprite: &gpui::PolychromeSprite) -> bool {
-        self.hides(
-            sprite.order,
-            &Rect::reached(&sprite.bounds, &sprite.content_mask),
-        )
+        untransformed(&sprite.fast_transformation)
+            && self.hides(
+                sprite.order,
+                &Rect::reached(&sprite.bounds, &sprite.content_mask),
+            )
     }
 }
 

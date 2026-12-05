@@ -1,3 +1,4 @@
+// Modified by Longbridge for gpui-fast.
 use std::{borrow::Cow, hint::black_box, sync::Arc, time::Duration};
 
 use anyhow::{Context as _, Result};
@@ -245,6 +246,7 @@ fn tile_scene(tile: AtlasTile) -> Scene {
             bounds,
             content_mask,
             corner_radii: Corners::default(),
+            fast_transformation: gpui::TransformationMatrix::unit(),
         }),
         AtlasTextureKind::Subpixel => unreachable!(),
     }

@@ -597,6 +597,7 @@ fn tile_sprite(
                 size: device_size(TILE as i32, TILE as i32),
             },
         },
+        fast_transformation: gpui::TransformationMatrix::unit(),
     }
 }
 
@@ -804,6 +805,7 @@ fn add_content(
         content_mask: mask(clip),
         corner_radii: Corners::all(ScaledPixels(4.)),
         tile: image_tile(harness),
+        fast_transformation: gpui::TransformationMatrix::unit(),
     });
 }
 
@@ -977,7 +979,7 @@ pub(crate) fn pixel(pixels: &[u8], width: usize, x: usize, y: usize) -> [u8; 4] 
 
 /// Draws scenes with a headless renderer, as a window's frames are drawn.
 pub(crate) struct Harness {
-    renderer: MetalRenderer,
+    pub(crate) renderer: MetalRenderer,
 }
 
 impl Harness {
@@ -1000,7 +1002,7 @@ impl Harness {
 
     /// Draws `scene` into a `size` texture as the renderer draws a frame,
     /// and returns its pixels as RGBA bytes, row by row.
-    fn render(&mut self, scene: &Scene, size: Size<DevicePixels>) -> Vec<u8> {
+    pub(crate) fn render(&mut self, scene: &Scene, size: Size<DevicePixels>) -> Vec<u8> {
         self.renderer
             .render_scene_to_image(scene, size)
             .expect("scene rendered")
