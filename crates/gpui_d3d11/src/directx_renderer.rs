@@ -129,6 +129,7 @@ pub(crate) struct DirectXRenderPipelines {
     pub(crate) mono_sprites: PipelineState<MonochromeSprite>,
     pub(crate) subpixel_sprites: PipelineState<SubpixelSprite>,
     pub(crate) poly_sprites: PipelineState<PolychromeSprite>,
+    pub(crate) fast_layer_tiles: crate::fast::layers::composite::LayerTilePipeline,
 }
 
 pub(crate) struct DirectXGlobalElements {
@@ -1086,6 +1087,7 @@ impl DirectXRenderPipelines {
             16,
             create_blend_state(device)?,
         )?;
+        let fast_layer_tiles = crate::fast::layers::composite::LayerTilePipeline::new(device)?;
         let opaque_quad_pipeline = OpaqueQuadPipeline::new(device)?;
 
         Ok(Self {
@@ -1099,6 +1101,7 @@ impl DirectXRenderPipelines {
             mono_sprites,
             subpixel_sprites,
             poly_sprites,
+            fast_layer_tiles,
         })
     }
 }
@@ -1805,6 +1808,7 @@ pub(crate) mod shader_resources {
         MonochromeSprite,
         SubpixelSprite,
         PolychromeSprite,
+        LayerTile, // fast: premultiplied layer tiles
     }
 
     #[derive(Copy, Clone, Debug, Eq, PartialEq)]
@@ -1849,6 +1853,9 @@ pub(crate) mod shader_resources {
             (ShaderModule::PolychromeSprite, ShaderStage::Fragment) => {
                 compiled_shader!("polychrome_sprite_ps")
             }
+            // fast: premultiplied layer tiles
+            (ShaderModule::LayerTile, ShaderStage::Vertex) => compiled_shader!("layer_tile_vs"),
+            (ShaderModule::LayerTile, ShaderStage::Fragment) => compiled_shader!("layer_tile_ps"),
         };
         // The build script emits empty placeholders when it cannot run fxc.exe.
         anyhow::ensure!(

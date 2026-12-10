@@ -2,13 +2,16 @@
 
 #[path = "src/fast/rounded_clip_shader_build.rs"]
 mod fast_rounded_clip_shader;
+#[path = "src/fast/transformed_sprite_shader_build.rs"]
+mod fast_transformed_sprite_shader;
 
 use std::{
     env, fs,
     path::{Path, PathBuf},
 };
 
-const SHADER_MODULES: [&str; 8] = [
+const SHADER_MODULES: [&str; 9] = [
+    // fast: + layer_tile
     "quad",
     "opaque_quad",
     "shadow",
@@ -17,6 +20,7 @@ const SHADER_MODULES: [&str; 8] = [
     "monochrome_sprite",
     "subpixel_sprite",
     "polychrome_sprite",
+    "layer_tile", // fast: premultiplied layer tiles
 ];
 
 /// Pairs of (entry point suffix, compiled file suffix).

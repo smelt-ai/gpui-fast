@@ -2,6 +2,7 @@
 
 mod a11y;
 mod beyond_window;
+mod cached_layers;
 mod cached_layout;
 mod dependencies;
 mod dispatch;
