@@ -20,6 +20,7 @@ pub(crate) mod pass_state;
 pub(crate) mod rounded_clip;
 pub(crate) mod surface_format;
 pub(crate) mod synthetic_italic;
+pub(crate) mod transformed_sprites;
 #[cfg(not(target_family = "wasm"))]
 pub(crate) mod vertex_storage_probe;
 #[cfg(not(target_family = "wasm"))]
