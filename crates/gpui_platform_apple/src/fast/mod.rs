@@ -19,6 +19,8 @@ pub(crate) mod missed_present;
 pub(crate) mod rounded_clip;
 #[cfg(feature = "font-kit")]
 pub(crate) mod text_system;
+#[cfg(test)]
+mod transformed_sprites_tests;
 #[cfg(all(test, feature = "font-kit"))]
 mod truncation_tests;
 

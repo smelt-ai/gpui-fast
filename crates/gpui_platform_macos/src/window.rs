@@ -273,6 +273,7 @@ unsafe fn build_classes() {
                 character_index_for_point as extern "C" fn(_, Sel, NSPoint) -> NSUInteger,
             );
             native_views::add_view_methods(&mut decl);
+            crate::fast::first_responder::add_view_methods(&mut decl);
             crate::quick_look::add_view_methods(&mut decl);
             decl.register()
         };

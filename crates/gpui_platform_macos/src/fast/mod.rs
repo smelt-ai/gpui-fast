@@ -10,6 +10,7 @@
 pub(crate) mod anchored_popup;
 pub(crate) mod composition;
 pub(crate) mod display_link_idle;
+pub(crate) mod first_responder;
 pub(crate) mod ime_key;
 pub(crate) mod marked_text;
 pub(crate) mod menu;

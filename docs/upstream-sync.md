@@ -120,6 +120,29 @@ release, raise both together.
    the line. Unlike zed#59413, emoji are painted untransformed: that needs a
    transformation on every polychrome sprite (images too) and changes to the
    polychrome shaders, which differ from upstream's here.
+   A sixth exception is `gpui_platform_apple::metal_context()` and
+   `gpui_platform_apple::MetalDynamicTexture` (in
+   `gpui_platform_apple::fast::dynamic_textures`):
+   the Metal counterpart of the third. Content rendered on the GPU, such as a
+   vector canvas drawn every frame, can only reach the screen through the
+   sprite atlas (an upload and tile reallocation a frame) or a native surface
+   outside GPUI's frame. The addition is one function returning the
+   renderer's device and the queue frames are committed on, and an owning
+   texture handle with `new`, `metal_texture`, `render` and `paint`; the
+   texture goes in the table the dynamic texture backend already keeps.
+   A seventh exception is color sprites drawn through a transformation (in
+   `fast::transformed_images`): `Window::paint_image_transformed`,
+   `Window::paint_dynamic_texture_transformed` and
+   `MetalDynamicTexture::paint_transformed`, and the field they fill,
+   `PolychromeSprite::fast_transformation`. Upstream turns and scales only
+   monochrome sprites (`paint_svg`), so a picture under a rotation, or whose
+   scale is animated, had to be resampled, or its content drawn again, every
+   frame. The field maps window positions as a monochrome sprite's
+   `transformation` does; every other color sprite carries the unit one and
+   draws as before. The renderers take it through build- or load-time
+   injections into upstream's shaders, as the rounded clip's are made
+   (`transformed_sprite_shader`, `transformed_sprites`,
+   `transformed_sprite_shader_build`).
 6. **New files only inside `fast/`, or in our own crates** such as
    `crates/gpui_perf` (benchmarks, examples and the frame-measuring app).
    Documentation goes in `docs/`.
@@ -303,8 +326,18 @@ No application-specific timeline policy belongs here.
   and retires its core metadata on drop. GPU objects never enter the global
   upload platform, so this ownership works on browser WebGPU and WebGL as
   well as native wgpu. The existing Metal upload backend and its installer
-  are unchanged; CPU updates refuse GPU-written metadata. A native Metal
-  producer interface is outside this extension.
+  are unchanged; CPU updates refuse GPU-written metadata.
+
+  On Metal, `MetalDynamicTexture::new` allocates an `RGBA8Unorm` texture in
+  private storage on the renderer's device, usable as a render target and
+  for shader writes, and registers it in the Metal backend's lookup table
+  under a `DynamicTexture::new_gpu` id. The producer commits its command
+  buffers on the queue `metal_context()` returns, the one every frame is
+  committed on, so the next frame samples what they wrote; `render` then
+  refreshes the window as `WgpuDynamicTexture::render` does. A wgpu
+  producer can wrap the device, queue and texture with wgpu-hal's
+  `device_from_raw`, `queue_from_raw` and `texture_from_raw`. The handle
+  removes its entry and retires its core metadata on drop.
 
 - Deferred layers beyond their window: `Deferred` gains `beyond_window`,
   which lets a layer (a menu, a tooltip, a popover) extend past the
