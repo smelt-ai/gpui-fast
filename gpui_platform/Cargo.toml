@@ -1,14 +1,14 @@
 # Modified by Longbridge for gpui-fast publication.
 [package]
 name = "gpui-fast-platform"
-version = "0.1.23"
+version = "0.1.24"
 edition = "2024"
 publish = ["crates-io"]
 license = "Apache-2.0"
 description = "gpui_platform: GPUI with gpui-fast rendering and layout optimizations"
 repository = "https://github.com/longbridge/gpui-fast"
 readme = "README.md"
-documentation = "https://docs.rs/gpui-fast-platform/0.1.23/gpui_platform/"
+documentation = "https://docs.rs/gpui-fast-platform/0.1.24/gpui_platform/"
 autoexamples = false
 autobenches = false
 autotests = false
@@ -41,41 +41,41 @@ version = "1.0.86"
 [dependencies.gpui]
 default-features = false
 package = "gpui-fast"
-version = "^0.1.23"
+version = "^0.1.24"
 path = "../gpui"
 
 [target."cfg(target_os = \"macos\")".dependencies.gpui_platform_macos]
 default-features = false
 package = "gpui-fast-macos"
-version = "^0.1.23"
+version = "^0.1.24"
 path = "../gpui_platform_macos"
 
 [target."cfg(target_os = \"ios\")".dependencies.gpui_platform_ios]
 package = "gpui-fast-ios"
-version = "^0.1.23"
+version = "^0.1.24"
 path = "../gpui_platform_ios"
 
 [target."cfg(target_os = \"windows\")".dependencies.gpui_platform_windows]
 package = "gpui-fast-windows"
-version = "^0.1.23"
+version = "^0.1.24"
 path = "../gpui_platform_windows"
 
 [target."cfg(all(any(target_os = \"linux\", target_os = \"freebsd\"), not(target_env = \"ohos\")))".dependencies.gpui_platform_linux]
 default-features = false
 package = "gpui-fast-linux"
-version = "^0.1.23"
+version = "^0.1.24"
 path = "../gpui_platform_linux"
 
 [target."cfg(target_os = \"linux\")".dependencies.gpui_renderer_wgpu]
 optional = true
 package = "gpui-fast-wgpu"
-version = "^0.1.23"
+version = "^0.1.24"
 path = "../gpui_renderer_wgpu"
 
 [target."cfg(target_family = \"wasm\")".dependencies.gpui_platform_web]
 default-features = false
 package = "gpui-fast-web"
-version = "^0.1.23"
+version = "^0.1.24"
 path = "../gpui_platform_web"
 
 [target."cfg(target_family = \"wasm\")".dependencies.console_error_panic_hook]

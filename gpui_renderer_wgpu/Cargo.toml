@@ -1,14 +1,14 @@
 # Modified by Longbridge for gpui-fast publication.
 [package]
 name = "gpui-fast-wgpu"
-version = "0.1.23"
+version = "0.1.24"
 edition = "2024"
 publish = ["crates-io"]
 license = "Apache-2.0"
 description = "gpui_renderer_wgpu: GPUI with gpui-fast rendering and layout optimizations"
 repository = "https://github.com/longbridge/gpui-fast"
 readme = "README.md"
-documentation = "https://docs.rs/gpui-fast-wgpu/0.1.23/gpui_renderer_wgpu/"
+documentation = "https://docs.rs/gpui-fast-wgpu/0.1.24/gpui_renderer_wgpu/"
 autoexamples = false
 autobenches = false
 autotests = false
@@ -35,7 +35,7 @@ tiny-skia = "0.12"
 [dependencies.gpui]
 default-features = false
 package = "gpui-fast"
-version = "^0.1.23"
+version = "^0.1.24"
 path = "../gpui"
 
 [dependencies.anyhow]

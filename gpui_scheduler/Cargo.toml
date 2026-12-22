@@ -1,14 +1,14 @@
 # Modified by Longbridge for gpui-fast publication.
 [package]
 name = "gpui-fast-scheduler"
-version = "0.1.23"
+version = "0.1.24"
 edition = "2024"
 publish = ["crates-io"]
 license = "Apache-2.0"
 description = "gpui_scheduler: GPUI with gpui-fast rendering and layout optimizations"
 repository = "https://github.com/longbridge/gpui-fast"
 readme = "README.md"
-documentation = "https://docs.rs/gpui-fast-scheduler/0.1.23/gpui_scheduler/"
+documentation = "https://docs.rs/gpui-fast-scheduler/0.1.24/gpui_scheduler/"
 autoexamples = false
 autobenches = false
 autotests = false

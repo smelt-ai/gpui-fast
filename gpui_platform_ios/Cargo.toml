@@ -1,14 +1,14 @@
 # Modified by Longbridge for gpui-fast publication.
 [package]
 name = "gpui-fast-ios"
-version = "0.1.23"
+version = "0.1.24"
 edition = "2024"
 publish = ["crates-io"]
 license = "Apache-2.0"
 description = "gpui_platform_ios: GPUI with gpui-fast rendering and layout optimizations"
 repository = "https://github.com/longbridge/gpui-fast"
 readme = "README.md"
-documentation = "https://docs.rs/gpui-fast-ios/0.1.23/gpui_platform_ios/"
+documentation = "https://docs.rs/gpui-fast-ios/0.1.24/gpui_platform_ios/"
 autoexamples = false
 autobenches = false
 autotests = false
@@ -36,13 +36,13 @@ version = "0.3.34"
 [target."cfg(target_os = \"ios\")".dependencies.gpui]
 default-features = false
 package = "gpui-fast"
-version = "^0.1.23"
+version = "^0.1.24"
 path = "../gpui"
 
 [target."cfg(target_os = \"ios\")".dependencies.gpui_platform_apple]
 features = ["font-kit"]
 package = "gpui-fast-apple"
-version = "^0.1.23"
+version = "^0.1.24"
 path = "../gpui_platform_apple"
 
 [target."cfg(target_os = \"ios\")".dependencies.log]
