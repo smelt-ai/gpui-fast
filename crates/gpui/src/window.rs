@@ -4145,7 +4145,7 @@ impl Window {
 
     /// Floors the near edge and ceils the far edge, producing a strict superset of the raw region.
     #[inline]
-    fn cover_bounds(&self, bounds: Bounds<Pixels>) -> Bounds<ScaledPixels> {
+    pub(crate) fn cover_bounds(&self, bounds: Bounds<Pixels>) -> Bounds<ScaledPixels> {
         let scale_factor = self.scale_factor();
         let left = floor_to_device_pixel(bounds.left().0, scale_factor);
         let top = floor_to_device_pixel(bounds.top().0, scale_factor);
@@ -6000,6 +6000,7 @@ impl Window {
                 content_mask: state.content_mask,
                 tile,
                 opacity: self.element_opacity,
+                fast_transformation: crate::TransformationMatrix::unit(),
             });
         }
         Ok(())
@@ -6210,6 +6211,7 @@ impl Window {
             corner_radii,
             tile: sub_tile,
             opacity,
+            fast_transformation: crate::TransformationMatrix::unit(),
         });
         Ok(())
     }

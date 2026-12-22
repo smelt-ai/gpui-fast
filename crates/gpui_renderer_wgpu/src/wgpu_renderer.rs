@@ -131,6 +131,7 @@ pub(crate) struct WgpuPipelines {
     pub(crate) mono_sprites: wgpu::RenderPipeline,
     pub(crate) subpixel_sprites: Option<wgpu::RenderPipeline>,
     pub(crate) poly_sprites: wgpu::RenderPipeline,
+    pub(crate) fast_layer_tiles: wgpu::RenderPipeline,
     #[allow(dead_code)]
     surfaces: wgpu::RenderPipeline,
     pub(crate) premultiplied_alpha: bool,
@@ -1031,6 +1032,12 @@ impl WgpuRendererCore {
             false,
             &shader_module,
         );
+        let fast_layer_tiles = crate::fast::layers::composite::create_pipeline(
+            device,
+            layouts,
+            surface_format,
+            &shader_module,
+        );
 
         let surfaces = create_pipeline(
             "surfaces",
@@ -1054,6 +1061,7 @@ impl WgpuRendererCore {
             mono_sprites,
             subpixel_sprites,
             poly_sprites,
+            fast_layer_tiles,
             surfaces,
             premultiplied_alpha,
         }
@@ -3099,7 +3107,10 @@ mod tests {
         assert_eq!(std::mem::size_of::<Underline>(), 16 * 4);
         assert_eq!(std::mem::size_of::<MonochromeSprite>(), 28 * 4);
         assert_eq!(std::mem::size_of::<SubpixelSprite>(), 28 * 4);
-        assert_eq!(std::mem::size_of::<PolychromeSprite>(), 24 * 4);
+        assert_eq!(
+            std::mem::size_of::<PolychromeSprite>(),
+            crate::fast::transformed_sprites::POLY_SPRITE_WORDS * 4
+        );
     }
 
     #[test]
